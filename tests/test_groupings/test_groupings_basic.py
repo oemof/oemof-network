@@ -12,6 +12,7 @@ SPDX-FileCopyrightText: Patrik Schönfeldt <patrik.schoenfeldt@dlr.de>
 
 SPDX-License-Identifier: MIT
 """
+
 from collections.abc import Iterable
 from pprint import pformat
 

@@ -12,6 +12,7 @@ SPDX-FileCopyrightText: Patrik Schönfeldt <patrik.schoenfeldt@dlr.de>
 
 SPDX-License-Identifier: MIT
 """
+
 from itertools import chain
 
 from oemof.network import energy_system as es
