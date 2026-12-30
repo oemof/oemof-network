@@ -59,4 +59,5 @@ Changelog
 -----
 * It is now possible to remove nodes from the EnergySystem using the function
   EnergySystem.remove(node).
-  
+* Fixed ``QualifiedLabel`` wrapping single string, bytes, or non-iterable
+  labels into a 1-tuple instead of iterating over their characters.
