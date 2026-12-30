@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import warnings
 from collections import deque
+from collections.abc import Iterable
 
 from .edge import Edge
 from .entity import Entity
@@ -24,9 +25,25 @@ from .helpers import Outputs
 
 
 class QualifiedLabel(tuple):
-    """Alias class to allow tuples in labels"""
+    """Alias class to allow tuples in labels.
 
-    pass
+    Wraps single string, bytes, or non-iterable labels in a 1-element tuple
+    instead of iterating over their characters or raising a ``TypeError``.
+
+    Examples
+    --------
+    >>> QualifiedLabel("el_grid")
+    ('el_grid',)
+    >>> QualifiedLabel(("el_grid",))
+    ('el_grid',)
+    >>> QualifiedLabel(["child", "parent"])
+    ('child', 'parent')
+    """
+
+    def __new__(cls, label=()):
+        if isinstance(label, (str, bytes)) or not isinstance(label, Iterable):
+            return super().__new__(cls, (label,))
+        return super().__new__(cls, label)
 
 
 class Node(Entity):

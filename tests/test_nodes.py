@@ -1,6 +1,12 @@
+import copy
+import pickle
+
+import dill
 import pytest
 
+from oemof.network import EnergySystem
 from oemof.network import Node
+from oemof.network.network.nodes import QualifiedLabel
 
 
 class TestNode:
@@ -199,3 +205,70 @@ class TestNode:
 
         label = "node_x"
         assert node1 != label
+
+
+class TestQualifiedLabel:
+    """Tests for QualifiedLabel construction and integration"""
+
+    def test_single_string_not_split(self):
+        label = QualifiedLabel("el_grid")
+        assert isinstance(label, QualifiedLabel)
+        assert isinstance(label, tuple)
+        assert label == ("el_grid",)
+        assert label == QualifiedLabel(("el_grid",))
+
+    def test_empty_string_and_bytes(self):
+        assert QualifiedLabel("") == ("",)
+        assert QualifiedLabel(b"el_grid") == (b"el_grid",)
+
+    def test_non_iterable_scalars(self):
+        assert QualifiedLabel(42) == (42,)
+        assert QualifiedLabel(None) == (None,)
+        node = Node("bus")
+        assert QualifiedLabel(node) == (node,)
+
+    def test_iterables_and_empty(self):
+        assert QualifiedLabel() == ()
+        assert QualifiedLabel(()) == ()
+        assert QualifiedLabel(("el_grid",)) == ("el_grid",)
+        assert QualifiedLabel(["child", "parent"]) == ("child", "parent")
+        assert QualifiedLabel(("a", "b")) == ("a", "b")
+        assert QualifiedLabel(x for x in ["a", "b"]) == ("a", "b")
+        assert QualifiedLabel(QualifiedLabel("el_grid")) == ("el_grid",)
+
+    def test_nested_tuples_preserved(self):
+        nested = QualifiedLabel((("child", "el"), ("parent", "el")))
+        assert nested == (("child", "el"), ("parent", "el"))
+        single_nested = QualifiedLabel((("a", "b"),))
+        assert single_nested == (("a", "b"),)
+
+    def test_subnode_and_energy_system_integration(self):
+        root = Node(QualifiedLabel("el_grid"))
+        assert root.label == ("el_grid",)
+        child = root.subnode(Node, "transformer")
+        assert isinstance(child.label, QualifiedLabel)
+        assert child.label == ("transformer", "el_grid")
+
+        es = EnergySystem()
+        es.add(root)
+        assert es.node[("el_grid",)] is root
+        assert es.node[("transformer", "el_grid")] is child
+
+    @pytest.mark.parametrize(
+        "label",
+        [
+            QualifiedLabel(),
+            QualifiedLabel("el_grid"),
+            QualifiedLabel(["child", "parent"]),
+            QualifiedLabel((("a", "b"),)),
+        ],
+    )
+    def test_serialization_and_copy(self, label):
+        for restored in (
+            pickle.loads(pickle.dumps(label)),
+            dill.loads(dill.dumps(label)),
+            copy.copy(label),
+            copy.deepcopy(label),
+        ):
+            assert isinstance(restored, QualifiedLabel)
+            assert restored == label
